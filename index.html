@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเลือกตั้งสภานักเรียน</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* === GLOBAL STYLES === */
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background-color: #f3f4f6; /* gray-100 */
+            color: #1f2937; /* gray-800 */
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 0 1rem;
+        }
+        .shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); }
+        .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+        .transition { transition: all 0.3s ease; }
+        .rounded-lg { border-radius: 0.5rem; }
+        .rounded-xl { border-radius: 0.75rem; }
+        .rounded-full { border-radius: 9999px; }
+        
+        /* === LAYOUT & NAV === */
+        .navbar {
+            background-color: white;
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #user-info {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            background-color: #f9fafb; /* gray-50 */
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        /* === LOGIN SECTION === */
+        #login-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 80vh;
+            padding: 0 1rem;
+        }
+        #login-section > div {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 28rem;
+            text-align: center;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db; /* gray-300 */
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-size: 1.125rem;
+            outline: none;
+        }
+        input[type="text"]:focus {
+            border-color: #4f46e5; /* indigo-600 */
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
+        }
+        .btn-primary {
+            width: 100%;
+            background-color: #4f46e5; /* indigo-600 */
+            color: white;
+            font-weight: 700;
+            padding: 0.75rem 0;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover { background-color: #4338ca; /* indigo-700 */ }
+
+        /* === VOTING & RESULT SECTIONS (Initial State) === */
+        #voting-section, #result-section { 
+            display: none; 
+            padding: 2rem 1rem;
+        }
+        
+        /* === CARD STYLES === */
+        .card-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        .candidate-card {
+            cursor: pointer;
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .candidate-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        .candidate-card.selected {
+            border-color: #4f46e5; /* indigo-600 */
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.3);
+            transform: scale(1.02);
+        }
+        /* === CARD STYLES === */
+/* ... โค้ดอื่นๆ ... */
+
+        .card-img {
+            width: 6rem; /* 96px */
+            height: 6rem; /* 96px */
+            border-radius: 50%;
+            margin-bottom: 1rem;
+            background-color: #f9fafb; /* สีพื้นหลังเผื่อรูปไม่โหลด */
+            padding: 4px;
+            border: 2px solid #e5e7eb;
+            /* NEW: เพิ่มคุณสมบัติเพื่อให้รูปแสดงผลสมบูรณ์ */
+            object-fit: cover; /* ทำให้รูปภาพเต็มพื้นที่ที่กำหนด */
+            display: block; /* มั่นใจว่าเป็น block element */
+        }
+
+        /* === HOUSE COLORS === */
+        .bg-house-red { background-color: #EF4444; }
+        .bg-house-blue { background-color: #3B82F6; }
+        .bg-house-green { background-color: #10B981; }
+        .bg-house-yellow { background-color: #F59E0B; }
+        .border-house-red { border-left-color: #EF4444 !important; }
+        .border-house-blue { border-left-color: #3B82F6 !important; }
+        .border-house-green { border-left-color: #10B981 !important; }
+        .border-house-yellow { border-left-color: #F59E0B !important; }
+        
+        .house-color-chip {
+            width: 5rem;
+            height: 5rem;
+            border-radius: 50%;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #4f46e5; /* indigo-600 */
+            padding-left: 0.75rem;
+        }
+        
+        /* === FLOATING SUBMIT BUTTON === */
+        .btn-submit {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background-color: #10b981; /* green-600 */
+            color: white;
+            font-weight: 700;
+            padding: 1rem 2rem;
+            border-radius: 9999px;
+            box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.5);
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.125rem;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.3s;
+            animation: bounce 2s infinite;
+        }
+        .btn-submit:hover { 
+            background-color: #059669; /* green-700 */
+            transform: scale(1.05);
+            animation: none;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-15%); }
+            50% { transform: translateY(0); }
+        }
+
+        /* === RESULTS PAGE === */
+        .result-box {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            max-width: 40rem;
+            margin: auto;
+            text-align: center;
+        }
+        .bar-container {
+            width: 100%;
+            background-color: #e5e7eb; /* gray-200 */
+            border-radius: 9999px;
+            height: 1rem;
+        }
+        .bar-fill {
+            height: 1rem;
+            border-radius: 9999px;
+            transition: width 1s ease-out;
+        }
+        
+        @media (max-width: 768px) {
+            .card-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav class="navbar shadow-md">
+        <div class="container">
+            <div style="font-size: 1.25rem; font-weight: 700; color: #4f46e5;"><i class="fas fa-vote-yea"></i> Student Vote</div>
+            <div id="user-info" style="display: none;">
+                </div>
+        </div>
+    </nav>
+
+    <section id="login-section">
+        <div class="shadow-xl">
+            <h1 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem;">เข้าสู่ระบบเลือกตั้ง</h1>
+            <p style="color: #6b7280; margin-bottom: 1.5rem;">กรุณากรอกรหัสนักเรียนเพื่อตรวจสอบสิทธิ์</p>
+            
+            <input type="text" id="student-id" placeholder="รหัสนักเรียน (เช่น 101, 102, 103)">
+            
+            <button onclick="login()" class="btn-primary shadow-lg">
+                เข้าสู่ระบบ
+            </button>
+            
+            <div style="margin-top: 1rem; font-size: 0.75rem; color: #9ca3af;">
+                *Demo IDs: 101 (แดง), 102 (ฟ้า), 103 (เขียว)
+            </div>
+        </div>
+    </section>
+
+    <section id="voting-section">
+        <div class="container">
+            
+            <div style="margin-bottom: 3rem;">
+                <h2 class="section-title">1. เลือกประธานนักเรียน</h2>
+                <div id="president-list" class="card-list">
+                    </div>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid #d1d5db; margin-bottom: 3rem;">
+
+            <div style="margin-bottom: 3rem;">
+                <h2 class="section-title" id="house-title-color" style="border-left-color: #4f46e5;">2. เลือกประธานคณะสี...</h2>
+                <p style="color: #6b7280; margin-bottom: 1.5rem; margin-left: 0.75rem;">คุณมีสิทธิ์เลือกเฉพาะคณะสีของคุณเท่านั้น</p>
+                <div id="house-list" class="card-list">
+                    </div>
+            </div>
+
+            <button onclick="submitVote()" class="btn-submit">
+                <i class="fas fa-paper-plane"></i> ยืนยันการลงคะแนน
+            </button>
+        </div>
+    </section>
+
+    <section id="result-section">
+        <div class="result-box">
+            <i class="fas fa-check-circle" style="font-size: 4rem; color: #10b981; margin-bottom: 1rem;"></i>
+            <h2 style="font-size: 1.875rem; font-weight: 700; margin-bottom: 1rem;">บันทึกคะแนนเรียบร้อยแล้ว!</h2>
+            <p style="color: #6b7280; margin-bottom: 2rem;">ขอบคุณที่ใช้สิทธิ์ นี่คือผลคะแนนล่าสุด (จำลอง)</p>
+
+            <div style="text-align: left;">
+                <h3 style="font-weight: 700; font-size: 1.25rem; margin-bottom: 1rem;">ผลคะแนนประธานนักเรียน</h3>
+                <div id="result-bars" style="display: flex; flex-direction: column; gap: 1rem;">
+                    </div>
+            </div>
+
+            <button onclick="location.reload()" style="margin-top: 2rem; padding: 0.5rem 1.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem; background-color: white; color: #4b5563; cursor: pointer;" class="transition">
+                กลับหน้าหลัก
+            </button>
+        </div>
+    </section>
+
+    <script>
+        // --- 1. ข้อมูลจำลอง (Mock Data) ---
+        
+        const studentsDB = {
+            '101': { name: 'นายแดง รักเรียน', house: 'red', houseName: 'สีแดง (Red Dragon)' },
+            '102': { name: 'นางสาวฟ้า สดใส', house: 'blue', houseName: 'สีฟ้า (Blue Shark)' },
+            '103': { name: 'นายเขียว เหนี่ยวทรัพย์', house: 'green', houseName: 'สีเขียว (Green Forest)' },
+            '104': { name: 'ด.ช.เหลือง อร่าม', house: 'yellow', houseName: 'สีเหลือง (Yellow Sun)' }
+        };
+
+        const candidates = {
+            president: [
+                { id: 1, name: 'เบอร์ 1 สมชาย ใจดี', img: 'https://upload.wikimedia.org/wikipedia/commons/6/65/Pita_Limjaroenrat%2C_October_2023.jpg', slogan: 'เรียนดี กิจกรรมเด่น เน้นพัฒนา' },
+                { id: 2, name: 'เบอร์ 2 สมหญิง จริงใจ', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyDOyTjJaKBBnMLnZrEN41GSpwzHDAsmxl_Q&s', slogan: 'โรงเรียนสะอาด บรรยากาศน่าอยู่' },
+                { id: 3, name: 'เบอร์ 3 กล้าหาญ ชาญชัย', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSikukoGu76wNQYWyBNjqoIu9RUKAgQMJPJe7gI8dmXg2n0uB9SLBW_D_WfcthInBgwWu8H&s=10', slogan: 'กล้าคิด กล้าทำ นำการเปลี่ยนแปลง' }
+            ],
+            house: {
+                red: [
+                    { id: 'R1', name: 'แดง 1', slogan: 'ร้อนแรงดั่งไฟ' },
+                    { id: 'R2', name: 'แดง 2', slogan: 'รวมใจเป็นหนึ่ง' }
+                ],
+                blue: [
+                    { id: 'B1', name: 'ฟ้า 1', slogan: 'กว้างไกลดั่งสมุทร' },
+                    { id: 'B2', name: 'ฟ้า 2', slogan: 'สุดยอดความสามัคคี' }
+                ],
+                green: [ { id: 'G1', name: 'เขียว 1', slogan: 'รักษ์โลก รักเรา' } ],
+                yellow: [ { id: 'Y1', name: 'เหลือง 1', slogan: 'สว่างไสว' } ]
+            }
+        };
+
+        // ตัวแปรเก็บสถานะการเลือก
+        let currentUser = null;
+        let selectedPres = null;
+        let selectedHouse = null;
+
+        // --- 2. ฟังก์ชันการทำงาน ---
+
+        function login() {
+            const id = document.getElementById('student-id').value;
+            if (studentsDB[id]) {
+                currentUser = studentsDB[id];
+                
+                // Update UI: ซ่อน Login และแสดง Voting
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('voting-section').style.display = 'block'; 
+                
+                // แสดงข้อมูลผู้ใช้ที่ Navbar
+                const userInfo = document.getElementById('user-info');
+                userInfo.style.display = 'flex';
+                userInfo.innerHTML = `
+                    <i class="fas fa-user" style="margin-right: 0.5rem;"></i> ${currentUser.name} 
+                    <span style="margin-left: 0.5rem; padding: 2px 8px; border-radius: 4px; color: white;" class="bg-house-${currentUser.house}">${currentUser.houseName}</span>
+                `;
+
+                // สร้างบัตรลงคะแนน
+                renderBallots();
+            } else {
+                alert('ไม่พบรหัสนักเรียน (ลองใช้ 101, 102, 103)');
+            }
+        }
+
+        function renderBallots() {
+            // 1. Render President Candidates
+            const presContainer = document.getElementById('president-list');
+            presContainer.innerHTML = candidates.president.map(c => `
+                <div onclick="selectCandidate('president', ${c.id}, this)" class="candidate-card">
+                    <img src="${c.img}" class="card-img">
+                    <h3 style="font-size: 1.125rem; font-weight: 700; color: #1e293b;">${c.name}</h3>
+                    <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.5rem;">"${c.slogan}"</p>
+                </div>
+            `).join('');
+
+            // 2. Render House Candidates (เฉพาะสีของตัวเอง)
+            const houseTitle = document.getElementById('house-title-color');
+            houseTitle.innerText = `2. เลือกประธาน${currentUser.houseName}`;
+            // ใช้ class border-house-red/blue/green/yellow ที่กำหนดใน CSS
+            houseTitle.classList.add(`border-house-${currentUser.house}`); 
+
+            const houseContainer = document.getElementById('house-list');
+            const myHouseCandidates = candidates.house[currentUser.house];
+            
+            if(myHouseCandidates) {
+                houseContainer.innerHTML = myHouseCandidates.map(c => `
+                    <div onclick="selectCandidate('house', '${c.id}', this)" class="candidate-card">
+                        <div class="house-color-chip bg-house-${currentUser.house}">
+                            ${c.id}
+                        </div>
+                        <h3 style="font-size: 1.125rem; font-weight: 700; color: #1e293b;">${c.name}</h3>
+                        <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.5rem;">"${c.slogan}"</p>
+                    </div>
+                `).join('');
+            } else {
+                houseContainer.innerHTML = `<p style="color: #ef4444; margin-left: 0.75rem;">ไม่พบผู้สมัครในสีของคุณ</p>`;
+            }
+        }
+
+        function selectCandidate(type, id, element) {
+            // Reset Style ในกลุ่มเดียวกัน
+            const container = type === 'president' ? document.getElementById('president-list') : document.getElementById('house-list');
+            Array.from(container.children).forEach(child => {
+                child.classList.remove('selected');
+            });
+
+            // Add Style to Selected
+            element.classList.add('selected');
+
+            // Save State
+            if (type === 'president') selectedPres = id;
+            if (type === 'house') selectedHouse = id;
+        }
+
+        function submitVote() {
+            if (!selectedPres || !selectedHouse) {
+                alert('กรุณาเลือกให้ครบทั้ง 2 ตำแหน่งก่อนส่งคะแนน');
+                return;
+            }
+
+            // ในการใช้งานจริง: ส่งข้อมูลไปที่ Firebase หรือ Google Sheets
+            console.log(`Vote Submitted: Pres=${selectedPres}, House=${selectedHouse} by ${currentUser.name}`);
+
+            // ซ่อนส่วนลงคะแนนและแสดงส่วนผลลัพธ์
+            document.getElementById('voting-section').style.display = 'none'; 
+            document.getElementById('result-section').style.display = 'block'; 
+            renderResultsMock();
+        }
+
+        function renderResultsMock() {
+            // สร้างกราฟจำลอง (สุ่มค่าเพื่อให้เห็นภาพ)
+            const mockResults = [
+                { name: 'เบอร์ 1 สมชาย', percent: 45, color: '#4f46e5' }, // Indigo
+                { name: 'เบอร์ 2 สมหญิง', percent: 30, color: '#ec4899' }, // Pink
+                { name: 'เบอร์ 3 กล้าหาญ', percent: 25, color: '#f59e0b' }  // Amber
+            ];
+
+            const container = document.getElementById('result-bars');
+            container.innerHTML = mockResults.map(r => `
+                <div style="margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+                        <span style="font-weight: 500; color: #374151;">${r.name}</span>
+                        <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">${r.percent}%</span>
+                    </div>
+                    <div class="bar-container">
+                        <div class="bar-fill" style="width: ${r.percent}%; background-color: ${r.color};"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
